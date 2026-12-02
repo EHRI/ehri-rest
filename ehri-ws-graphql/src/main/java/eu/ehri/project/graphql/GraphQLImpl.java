@@ -20,6 +20,7 @@
 package eu.ehri.project.graphql;
 
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import eu.ehri.project.api.Api;
@@ -47,6 +48,7 @@ import java.util.List;
 
 import static eu.ehri.project.graphql.DataFetchers.*;
 import static eu.ehri.project.graphql.FieldDefinitions.*;
+import static eu.ehri.project.graphql.GraphQLConstants.EDTF;
 import static eu.ehri.project.graphql.Messages.__;
 import static graphql.schema.FieldCoordinates.coordinates;
 import static graphql.schema.GraphQLObjectType.newObject;
@@ -134,7 +136,8 @@ public class GraphQLImpl {
                         break;
                     case "dates":
                         builder.dataFetcher(coordinates(type, field),
-                                fetchers.oneToManyRelationshipFetcher(r -> r.as(Temporal.class).getDatePeriods()));
+                                fetchers.oneToManyRelationshipFetcher(r -> Iterables.filter(
+                                        r.as(Temporal.class).getDatePeriods(), p -> EdtfPeriod.of(p) != null)));
                         break;
                     case "accessPoints":
                         builder.dataFetcher(coordinates(type, field), fetchers.accessPointsDataFetcher());
@@ -174,6 +177,9 @@ public class GraphQLImpl {
                 }
             }
         }
+
+        builder.dataFetcher(coordinates(types.datePeriodType.getName(), EDTF),
+                (graphql.schema.DataFetcher<Object>) env -> EdtfPeriod.of(env.getSource()));
 
         // Documentary Unit traversals...
         builder.dataFetchers(types.documentaryUnitType.getName(), ImmutableMap.of(

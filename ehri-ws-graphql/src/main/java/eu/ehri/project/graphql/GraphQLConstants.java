@@ -53,6 +53,9 @@ final class GraphQLConstants {
     static final String NEXT_PAGE = "nextPage";
     static final String PREVIOUS_PAGE = "previousPage";
 
+    // Date period fields
+    static final String EDTF = "edtf";
+
     static final int DEFAULT_LIST_LIMIT = 40;
     static final int MAX_LIST_LIMIT = 100;
 }

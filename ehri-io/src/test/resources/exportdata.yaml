@@ -305,7 +305,7 @@
               data:
                 type: creation
                 startDate: !!str 1939-01-01
-                endDate: !!str 1945-01-01
+                endDate: !!str 1945-12-31
                 precision: year
     childOf: nl-000001-1-a
     hasPermissionScope: nl-000001-1-a
