@@ -23,7 +23,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import com.tinkerpop.blueprints.Vertex;
 import com.typesafe.config.ConfigFactory;
+import eu.ehri.project.definitions.Ontology;
+import eu.ehri.project.models.DatePeriod;
 import eu.ehri.project.models.base.Accessor;
 import eu.ehri.project.test.AbstractFixtureTest;
 import graphql.ExecutionInput;
@@ -59,6 +63,9 @@ public class GraphQLImplTest extends AbstractFixtureTest {
         assertEquals("c1-alt", data.path("data").path("c1").path("otherIdentifiers").path(0).textValue());
         assertTrue(data.path("data").path("c1").path("firstEnglishDescription")
                 .path("dates").findValuesAsText("precision").contains("year"));
+        JsonNode dates = data.path("data").path("c1").path("firstEnglishDescription").path("dates");
+        assertEquals(Sets.newHashSet("1939/1945", "1939-01-01/1945-01-01"),
+                Sets.newHashSet(dates.findValuesAsText("edtf")));
         assertEquals(0, data.path("data").path("c4").path("itemCount").intValue());
         assertEquals("c2", data.path("data").path("c1")
                 .path("children").path("items").path(0)
@@ -206,6 +213,16 @@ public class GraphQLImplTest extends AbstractFixtureTest {
         List<String> ids = Lists.newArrayList();
         items.forEach(item -> ids.add(item.path("id").textValue()));
         return ids;
+    }
+
+    @Test
+    public void testDatesLeavesOutPeriodsWithNoDates() throws Exception {
+        Vertex period = manager.getEntity("c1-dp2", DatePeriod.class).asVertex();
+        period.removeProperty(Ontology.DATE_PERIOD_START_DATE);
+        period.removeProperty(Ontology.DATE_PERIOD_END_DATE);
+        JsonNode dates = execute("testquery.graphql", Collections.emptyMap())
+                .path("data").path("c1").path("firstEnglishDescription").path("dates");
+        assertEquals(Lists.newArrayList("1939/1945"), Lists.newArrayList(dates.findValuesAsText("edtf")));
     }
 
     private JsonNode execute(String queryResource, Map<String, Object> vars) throws Exception {
