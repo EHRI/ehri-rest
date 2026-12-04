@@ -3,6 +3,7 @@ package eu.ehri.project.graphql;
 import org.junit.Test;
 
 import static eu.ehri.project.graphql.EdtfPeriod.edtf;
+import static eu.ehri.project.graphql.EdtfPeriod.toPrecision;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
@@ -34,5 +35,15 @@ public class EdtfPeriodTest {
     @Test
     public void testNoDates() {
         assertNull(edtf(null, null, "year"));
+    }
+
+    @Test
+    public void testStartOrEndDate() {
+        assertEquals("1939", toPrecision("1939-01-01", "year"));
+        assertEquals("1944-02", toPrecision("1944-02-11", "month"));
+        assertEquals("1944-04-01", toPrecision("1944-04-01", "quarter"));
+        assertEquals("1944-04-01", toPrecision("1944-04-01", null));
+        assertNull(toPrecision("", "year"));
+        assertNull(toPrecision(null, null));
     }
 }

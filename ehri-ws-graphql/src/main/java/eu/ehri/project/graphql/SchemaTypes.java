@@ -240,6 +240,8 @@ final class SchemaTypes {
             .field(nullAttr(Ontology.DATE_PERIOD_END_DATE, __("datePeriod.field.endDate.description")))
             .field(nullAttr(Ontology.DATE_PERIOD_PRECISION, __("datePeriod.field.precision.description"), datePrecisionEnum))
             .field(nonNullAttr(EDTF, __("datePeriod.field.edtf.description")))
+            .field(nullAttr(EDTF_START, __("datePeriod.field.edtfStart.description")))
+            .field(nullAttr(EDTF_END, __("datePeriod.field.edtfEnd.description")))
             .build();
 
     final GraphQLObjectType addressType = newObject()
