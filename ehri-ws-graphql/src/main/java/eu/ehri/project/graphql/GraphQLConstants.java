@@ -55,6 +55,8 @@ final class GraphQLConstants {
 
     // Date period fields
     static final String EDTF = "edtf";
+    static final String EDTF_START = "edtfStart";
+    static final String EDTF_END = "edtfEnd";
 
     static final int DEFAULT_LIST_LIMIT = 40;
     static final int MAX_LIST_LIMIT = 100;

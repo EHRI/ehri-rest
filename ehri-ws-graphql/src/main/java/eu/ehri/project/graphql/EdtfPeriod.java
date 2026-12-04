@@ -39,6 +39,16 @@ final class EdtfPeriod {
                 datePeriod.getProperty(Ontology.DATE_PERIOD_PRECISION));
     }
 
+    static String startOf(Entity datePeriod) {
+        return toPrecision(datePeriod.getProperty(Ontology.DATE_PERIOD_START_DATE),
+                datePeriod.getProperty(Ontology.DATE_PERIOD_PRECISION));
+    }
+
+    static String endOf(Entity datePeriod) {
+        return toPrecision(datePeriod.getProperty(Ontology.DATE_PERIOD_END_DATE),
+                datePeriod.getProperty(Ontology.DATE_PERIOD_PRECISION));
+    }
+
     /**
      * @return a date if the start and end are the same, e.g. 1943, otherwise an
      * interval, open at an unknown end, e.g. 1941/1944, 1945/ or /1944-03-24,
@@ -51,7 +61,11 @@ final class EdtfPeriod {
         return Strings.nullToEmpty(start) + "/" + Strings.nullToEmpty(end);
     }
 
-    private static String toPrecision(String date, String precision) {
+    /**
+     * @return a date as EDTF, cut to its precision if a year or month, e.g. 1943
+     * for 1943-01-01 with a precision of year, or null if there is no date
+     */
+    static String toPrecision(String date, String precision) {
         if (Strings.isNullOrEmpty(date)) return null;
         int length = DatePeriod.DatePrecision.year.name().equals(precision) ? 4
                 : DatePeriod.DatePrecision.month.name().equals(precision) ? 7

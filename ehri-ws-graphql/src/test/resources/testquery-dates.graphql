@@ -1,0 +1,11 @@
+query dates {
+    c1: DocumentaryUnit(id: "c1") {
+        firstEnglishDescription: description(languageCode: "eng", identifier: "c1-desc") {
+            dates {
+                edtf
+                edtfStart
+                edtfEnd
+            }
+        }
+    }
+}

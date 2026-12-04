@@ -49,6 +49,8 @@ import java.util.List;
 import static eu.ehri.project.graphql.DataFetchers.*;
 import static eu.ehri.project.graphql.FieldDefinitions.*;
 import static eu.ehri.project.graphql.GraphQLConstants.EDTF;
+import static eu.ehri.project.graphql.GraphQLConstants.EDTF_END;
+import static eu.ehri.project.graphql.GraphQLConstants.EDTF_START;
 import static eu.ehri.project.graphql.Messages.__;
 import static graphql.schema.FieldCoordinates.coordinates;
 import static graphql.schema.GraphQLObjectType.newObject;
@@ -180,6 +182,10 @@ public class GraphQLImpl {
 
         builder.dataFetcher(coordinates(types.datePeriodType.getName(), EDTF),
                 (graphql.schema.DataFetcher<Object>) env -> EdtfPeriod.of(env.getSource()));
+        builder.dataFetcher(coordinates(types.datePeriodType.getName(), EDTF_START),
+                (graphql.schema.DataFetcher<Object>) env -> EdtfPeriod.startOf(env.getSource()));
+        builder.dataFetcher(coordinates(types.datePeriodType.getName(), EDTF_END),
+                (graphql.schema.DataFetcher<Object>) env -> EdtfPeriod.endOf(env.getSource()));
 
         // Documentary Unit traversals...
         builder.dataFetchers(types.documentaryUnitType.getName(), ImmutableMap.of(
