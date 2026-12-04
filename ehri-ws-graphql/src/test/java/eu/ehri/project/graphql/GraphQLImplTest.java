@@ -21,6 +21,7 @@ package eu.ehri.project.graphql;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
@@ -223,6 +224,28 @@ public class GraphQLImplTest extends AbstractFixtureTest {
         JsonNode dates = execute("testquery.graphql", Collections.emptyMap())
                 .path("data").path("c1").path("firstEnglishDescription").path("dates");
         assertEquals(Lists.newArrayList("1939/1945"), Lists.newArrayList(dates.findValuesAsText("edtf")));
+    }
+
+    @Test
+    public void testDatesStartAndEnd() throws Exception {
+        JsonNode dates = execute("testquery-dates.graphql", Collections.emptyMap())
+                .path("data").path("c1").path("firstEnglishDescription").path("dates");
+        assertEquals(Sets.newHashSet("1939", "1939-01-01"),
+                Sets.newHashSet(dates.findValuesAsText("edtfStart")));
+        assertEquals(Sets.newHashSet("1945", "1945-01-01"),
+                Sets.newHashSet(dates.findValuesAsText("edtfEnd")));
+    }
+
+    @Test
+    public void testDatesWithAnUnknownEnd() throws Exception {
+        Vertex period = manager.getEntity("c1-dp2", DatePeriod.class).asVertex();
+        period.removeProperty(Ontology.DATE_PERIOD_END_DATE);
+        JsonNode dates = execute("testquery-dates.graphql", Collections.emptyMap())
+                .path("data").path("c1").path("firstEnglishDescription").path("dates");
+        JsonNode openEnded = Iterables.getOnlyElement(Iterables.filter(dates,
+                d -> d.path("edtf").textValue().equals("1939-01-01/")));
+        assertEquals("1939-01-01", openEnded.path("edtfStart").textValue());
+        assertTrue(openEnded.path("edtfEnd").isNull());
     }
 
     private JsonNode execute(String queryResource, Map<String, Object> vars) throws Exception {
