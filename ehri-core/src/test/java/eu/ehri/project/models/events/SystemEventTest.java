@@ -167,5 +167,10 @@ public class SystemEventTest extends AbstractFixtureTest {
         // And nor are the first and third events, which
         // are separated by more than 1 second.
         assertFalse(ActionManager.canAggregate(first, third, 1));
+        // The time cutoff must also hold when the newer event
+        // is given first, as in a most-recent-first event stream.
+        assertTrue(ActionManager.canAggregate(second, first, 1));
+        assertFalse(ActionManager.canAggregate(second, first, 0));
+        assertFalse(ActionManager.canAggregate(third, first, 1));
     }
 }

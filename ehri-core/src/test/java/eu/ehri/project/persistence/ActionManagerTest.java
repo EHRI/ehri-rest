@@ -20,6 +20,7 @@
 package eu.ehri.project.persistence;
 
 import com.google.common.collect.Iterables;
+import com.google.common.collect.Lists;
 import eu.ehri.project.definitions.EventTypes;
 import eu.ehri.project.exceptions.DeserializationError;
 import eu.ehri.project.exceptions.ValidationError;
@@ -163,5 +164,30 @@ public class ActionManagerTest extends AbstractFixtureTest {
         SystemEvent event2 = ctx2.commit();
         assertEquals(1, Iterables.size(event2.getPriorVersions()));
         assertEquals(2, Iterables.size(doc.getAllPriorVersions()));
+    }
+
+    @Test
+    public void testMultipleVersionsInOneContextAreOrdered() throws Exception {
+        Bundle docBundle = Bundle.fromData(TestData.getTestDocBundle());
+        BundleManager dao = new BundleManager(graph);
+        DocumentaryUnit doc = dao.create(docBundle, DocumentaryUnit.class);
+        ActionManager.EventContext ctx = new ActionManager(graph).newEventContext(doc,
+                graph.frame(adminUser.asVertex(), Actioner.class),
+                EventTypes.modification);
+        List<Bundle> bundles = Lists.newArrayList();
+        for (int i = 0; i < 20; i++) {
+            Bundle b = docBundle.withDataValue("identifier", "version-" + i);
+            bundles.add(b);
+            ctx.createVersion(doc, b);
+        }
+        ctx.commit();
+
+        // The version created last should be at the head of the chain.
+        List<Version> versions = Lists.newArrayList(doc.getAllPriorVersions());
+        assertEquals(bundles.size(), versions.size());
+        for (int i = 0; i < bundles.size(); i++) {
+            assertEquals(bundles.get(bundles.size() - 1 - i).toJson(),
+                    versions.get(i).getEntityData());
+        }
     }
 }

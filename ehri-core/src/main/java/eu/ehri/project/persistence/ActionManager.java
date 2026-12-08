@@ -50,8 +50,11 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+
+import static com.google.common.base.Strings.emptyToNull;
 
 /**
  * Class for dealing with actions.
@@ -324,7 +327,7 @@ public final class ActionManager {
      * @return An EventContext object
      */
     public EventContext newEventContext(Actioner user, EventTypes type, Optional<String> logMessage) {
-        return new EventContext(user, type, getTimestamp(), logMessage, Sets.newHashSet());
+        return new EventContext(user, type, getTimestamp(), logMessage, Sets.newLinkedHashSet());
     }
 
     /**
@@ -336,7 +339,7 @@ public final class ActionManager {
      */
     public EventContext newEventContext(Actioner user, EventTypes type) {
         return new EventContext(user, type, getTimestamp(), Optional.empty(),
-                Sets.newHashSet());
+                Sets.newLinkedHashSet());
     }
 
     /**
@@ -404,20 +407,20 @@ public final class ActionManager {
         // starting with the least-costly to fetch attributes.
         EventTypes eventType1 = event1.getEventType();
         EventTypes eventType2 = event2.getEventType();
-        if (eventType1 != null && eventType2 != null && !eventType1.equals(eventType2)) {
+        if (!Objects.equals(eventType1, eventType2)) {
             return false;
         }
 
         String logMessage1 = event1.getLogMessage();
         String logMessage2 = event2.getLogMessage();
-        if (logMessage1 != null && logMessage2 != null && !logMessage1.equals(logMessage2)) {
+        if (!Objects.equals(emptyToNull(logMessage1), emptyToNull(logMessage2))) {
             return false;
         }
 
         if (timeDiffInSeconds > -1) {
             DateTime event1Time = DateTime.parse(event1.getTimestamp());
             DateTime event2Time = DateTime.parse(event2.getTimestamp());
-            int timeDiff = Seconds.secondsBetween(event1Time, event2Time).getSeconds();
+            int timeDiff = Math.abs(Seconds.secondsBetween(event1Time, event2Time).getSeconds());
             if (timeDiff >= timeDiffInSeconds) {
                 return false;
             }
@@ -425,21 +428,19 @@ public final class ActionManager {
 
         Entity eventScope1 = event1.getEventScope();
         Entity eventScope2 = event2.getEventScope();
-        if (eventScope1 != null && eventScope2 != null && !eventScope1.equals(eventScope2)) {
+        if (!Objects.equals(eventScope1, eventScope2)) {
             return false;
         }
 
         Accessible entity1 = event1.getFirstSubject();
         Accessible entity2 = event2.getFirstSubject();
-        if (entity1 != null && entity2 != null && !entity1.equals(entity2)) {
+        if (!Objects.equals(entity1, entity2)) {
             return false;
         }
 
         Actioner actioner1 = event1.getActioner();
         Actioner actioner2 = event2.getActioner();
-        return actioner1 == null || actioner2 == null || actioner1.equals(actioner2);
-
-        // Okay, fall through...
+        return Objects.equals(actioner1, actioner2);
     }
 
     /**
