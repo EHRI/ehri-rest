@@ -46,6 +46,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -231,21 +232,13 @@ public class EventsApiImpl implements EventsApi {
 
     @Override
     public Iterable<SystemEvent> list() {
-        // Add optional filters for event type, item type, and asUser...
-        GremlinPipeline<SystemEvent, SystemEvent> pipe = new GremlinPipeline<>(initStream());
-
-        // Add additional generic filters
-        return setPipelineRange(applyAclFilter(filterEvents(pipe), accessor));
+        return setPipelineRange(applyAclFilter(initFilteredStream(), accessor));
     }
 
     @Override
     public Iterable<List<SystemEvent>> aggregate() {
-        // Add optional filters for event type, item type, and asUser...
-        GremlinPipeline<SystemEvent, SystemEvent> pipe = new GremlinPipeline<>(initStream());
-
-        // Add additional generic filters
         GremlinPipeline<SystemEvent, SystemEvent> aclFiltered =
-                applyAclFilter(filterEvents(pipe), accessor);
+                applyAclFilter(initFilteredStream(), accessor);
         return setPipelineRange(aggregateFilter(aclFiltered));
     }
 
@@ -327,38 +320,44 @@ public class EventsApiImpl implements EventsApi {
 
     // Helpers
 
-    private Iterable<SystemEvent> initStream() {
+    private GremlinPipeline<SystemEvent, SystemEvent> initFilteredStream() {
         // If we're filtering the list for specific user's actions
         // it's much more efficient to aggregate the user(s) event
         // streams directly via than scanning the global one, even
         // though we then have to sort the events to combine them
         // into a newest-first stream.
+        // When the stream is built from the users' or items' own queues,
+        // the corresponding filter would keep every event, so skip it.
         if (users.isEmpty() && ids.isEmpty()) {
             // No item/user filter: scan the global queue...
-            return actionManager.getLatestGlobalEvents();
+            return filterEvents(new GremlinPipeline<>(actionManager.getLatestGlobalEvents()));
         } else {
             List<Actioner> actioners = getItems(users, Actioner.class);
             List<Accessible> entities = getItems(ids, Accessible.class);
             if (actioners.size() == 1) {
                 // Single user: return user's action queue
-                return actioners.get(0).getActions();
+                return filterEvents(new GremlinPipeline<>(actioners.get(0).getActions()),
+                        Collections.emptySet(), ids);
             } else if (entities.size() == 1) {
                 // Single item: return item's history queue
-                return entities.get(0).getHistory();
+                return filterEvents(new GremlinPipeline<>(entities.get(0).getHistory()),
+                        users, Collections.emptySet());
             } else if (actioners.size() > 1) {
                 // Merge multiple user action queues
                 List<Iterable<SystemEvent>> actions = Lists.newArrayList();
                 for (Actioner actioner : actioners) {
                     actions.add(actioner.getActions());
                 }
-                return mergeEventQueues(actions);
+                return filterEvents(new GremlinPipeline<>(mergeEventQueues(actions)),
+                        Collections.emptySet(), ids);
             } else {
                 // Merge multiple item history queues
                 List<Iterable<SystemEvent>> histories = Lists.newArrayList();
                 for (Accessible entity : entities) {
                     histories.add(entity.getHistory());
                 }
-                return mergeEventQueues(histories);
+                return filterEvents(new GremlinPipeline<>(mergeEventQueues(histories)),
+                        users, Collections.emptySet());
             }
         }
     }
@@ -370,6 +369,10 @@ public class EventsApiImpl implements EventsApi {
 
     private GremlinPipeline<SystemEvent, SystemEvent> applyAclFilter(GremlinPipeline<SystemEvent, SystemEvent> pipe,
             Accessor asUser) {
+        // Admins can see everything, so don't fetch each event's subjects.
+        if (AclManager.belongsToAdmin(asUser)) {
+            return pipe;
+        }
         final PipeFunction<Vertex, Boolean> aclFilterTest = AclManager.getAclFilterFunction(asUser);
 
         // Filter items accessible to this asUser... hide the
@@ -391,6 +394,11 @@ public class EventsApiImpl implements EventsApi {
 
     private GremlinPipeline<SystemEvent, SystemEvent> filterEvents(
             GremlinPipeline<SystemEvent, SystemEvent> pipe) {
+        return filterEvents(pipe, users, ids);
+    }
+
+    private GremlinPipeline<SystemEvent, SystemEvent> filterEvents(
+            GremlinPipeline<SystemEvent, SystemEvent> pipe, Set<String> users, Set<String> ids) {
 
         if (!eventTypes.isEmpty()) {
             pipe = pipe.filter(event -> eventTypes.contains(event.getEventType()));
